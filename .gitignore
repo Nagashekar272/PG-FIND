@@ -1,0 +1,14 @@
+# Environment variable files — never commit real secrets
+.env
+.env.local
+.env.*.local
+
+# Backend build output
+backend/target/
+
+# Frontend build output
+frontend/dist/
+frontend/dist-ssr/
+
+# Node modules
+frontend/node_modules/
