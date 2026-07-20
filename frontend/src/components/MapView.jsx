@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -51,6 +51,19 @@ function FitBounds({ positions }) {
       map.fitBounds(bounds, { padding: [60, 60] });
     }
   }, [positions, map]);
+  return null;
+}
+
+// Helper: Click map to place starting location
+function MapClickHandler({ setUserCoords, setStatus, isNavigating }) {
+  useMapEvents({
+    click(e) {
+      if (!isNavigating) {
+        setUserCoords([e.latlng.lat, e.latlng.lng]);
+        setStatus('Recalculating route...');
+      }
+    },
+  });
   return null;
 }
 
@@ -210,7 +223,10 @@ function MapView({ pg, onClose }) {
   useEffect(() => {
     if (!pgCoords) return;
     if (!navigator.geolocation) {
-      setStatus('Map ready. (Location access not available)');
+      // Fallback if geolocation is not supported
+      const fallback = getAreaCoords(pg.area, pg.city);
+      setUserCoords([fallback[0] - 0.01, fallback[1] - 0.01]);
+      setStatus('Location access not available. Adjust by clicking map or dragging pin.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -220,11 +236,14 @@ function MapView({ pg, onClose }) {
         setStatus('Calculating route...');
       },
       () => {
-        setStatus('Map ready. (Location access denied)');
+        // Fallback if access denied or times out
+        const fallback = getAreaCoords(pg.area, pg.city);
+        setUserCoords([fallback[0] - 0.01, fallback[1] - 0.01]);
+        setStatus('Location access denied/failed. Adjust by clicking map or dragging pin.');
       },
-      { timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 8000 }
     );
-  }, [pgCoords]);
+  }, [pgCoords, pg.area, pg.city]);
 
   // ── Step 3: Fetch route from OSRM with steps = true ──────────────────────
   useEffect(() => {
@@ -589,10 +608,27 @@ function MapView({ pg, onClose }) {
                 </Popup>
               </Marker>
 
-              {/* Static User Marker (non-navigating) */}
+              {/* Static User Marker (non-navigating) - draggable to correct inaccurate GPS */}
               {userCoords && !isNavigating && (
-                <Marker position={userCoords} icon={userIcon}>
-                  <Popup><strong>📍 Your Location</strong></Popup>
+                <Marker 
+                  position={userCoords} 
+                  icon={userIcon}
+                  draggable={true}
+                  eventHandlers={{
+                    dragend: (e) => {
+                      const marker = e.target;
+                      const position = marker.getLatLng();
+                      setUserCoords([position.lat, position.lng]);
+                      setStatus('Recalculating route...');
+                    }
+                  }}
+                >
+                  <Popup>
+                    <strong>📍 Your Location</strong><br/>
+                    <span style={{ fontSize: '0.8rem', color: '#4f46e5', fontWeight: '500' }}>
+                      Drag this pin or click anywhere on the map to adjust starting location.
+                    </span>
+                  </Popup>
                 </Marker>
               )}
 
@@ -602,6 +638,9 @@ function MapView({ pg, onClose }) {
                   <Popup><strong>📍 Navigating...</strong></Popup>
                 </Marker>
               )}
+
+              {/* Map click listener to set start location */}
+              <MapClickHandler setUserCoords={setUserCoords} setStatus={setStatus} isNavigating={isNavigating} />
 
               {/* Auto-fit map to show both markers (only when not navigating) */}
               {allPositions.length >= 2 && !isNavigating && <FitBounds positions={allPositions} />}

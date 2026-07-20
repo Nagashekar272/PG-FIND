@@ -17,6 +17,7 @@ import {
 
 // ─── Admin emails whitelist ────────────────────────────────────────────────
 const ADMIN_EMAILS = ['admin@pgfind.com'];
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 function App() {
   // Lists
@@ -105,7 +106,7 @@ function App() {
   // ── Fetch cities ─────────────────────────────────────────────────────────
   const fetchCities = async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/pgs/cities');
+      const res = await fetch(`${API_BASE_URL}/api/pgs/cities`);
       if (res.ok) {
         const data = await res.json();
         if (data && data.length > 0) setCities(data);
@@ -119,8 +120,8 @@ function App() {
   const fetchAreas = async (city) => {
     try {
       const url = city
-        ? `http://localhost:8080/api/pgs/areas?city=${encodeURIComponent(city)}`
-        : 'http://localhost:8080/api/pgs/areas';
+        ? `${API_BASE_URL}/api/pgs/areas?city=${encodeURIComponent(city)}`
+        : `${API_BASE_URL}/api/pgs/areas`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -146,7 +147,7 @@ function App() {
       if (selectedAmenities.length > 0) {
         selectedAmenities.forEach(a => queryParams.append('amenities', a));
       }
-      const res = await fetch(`http://localhost:8080/api/pgs?${queryParams.toString()}`);
+      const res = await fetch(`${API_BASE_URL}/api/pgs?${queryParams.toString()}`);
       if (!res.ok) throw new Error('Failed to retrieve listings');
       setPgList(await res.json());
       setError(null);
@@ -171,7 +172,7 @@ function App() {
         const { latitude, longitude } = position.coords;
         try {
           const res = await fetch(
-            `http://localhost:8080/api/pgs/nearby?lat=${latitude}&lon=${longitude}`
+            `${API_BASE_URL}/api/pgs/nearby?lat=${latitude}&lon=${longitude}`
           );
           if (!res.ok) throw new Error('Nearby search failed');
           const data = await res.json();

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 
 
-const API = 'http://localhost:8080/api/admin';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API = `${API_BASE_URL}/api/admin`;
 
 // ── Stat Card ─────────────────────────────────────────────────────────────────
 function StatCard({ label, value, sub, color }) {

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import AddPgForm from './AddPgForm';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
 export default function OwnerPage({ onBack }) {
   // Auth states
   const [token, setToken] = useState(localStorage.getItem('ownerToken') || null);
@@ -40,7 +42,7 @@ export default function OwnerPage({ onBack }) {
     setLoadingListings(true);
     setListingsError('');
     try {
-      const res = await fetch('http://localhost:8080/api/pgs');
+      const res = await fetch(`${API_BASE_URL}/api/pgs`);
       if (!res.ok) throw new Error('Failed to fetch PGs');
       const allPgs = await res.json();
       // Filter PGs by contact email
@@ -62,7 +64,7 @@ export default function OwnerPage({ onBack }) {
     setAuthLoading(true);
     setAuthError('');
     try {
-      const res = await fetch('http://localhost:8080/api/owner/login', {
+      const res = await fetch(`${API_BASE_URL}/api/owner/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -94,7 +96,7 @@ export default function OwnerPage({ onBack }) {
     setAuthLoading(true);
     setAuthError('');
     try {
-      const res = await fetch('http://localhost:8080/api/owner/register', {
+      const res = await fetch(`${API_BASE_URL}/api/owner/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -118,7 +120,7 @@ export default function OwnerPage({ onBack }) {
   // Sign out handler using backend API
   const handleSignOut = async () => {
     try {
-      await fetch('http://localhost:8080/api/owner/logout', {
+      await fetch(`${API_BASE_URL}/api/owner/logout`, {
         method: 'POST',
         headers: { 'X-Owner-Token': token || '' }
       });
@@ -141,7 +143,7 @@ export default function OwnerPage({ onBack }) {
     };
 
     try {
-      const res = await fetch('http://localhost:8080/api/pgs', {
+      const res = await fetch(`${API_BASE_URL}/api/pgs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pgDataWithOwner)
@@ -160,7 +162,7 @@ export default function OwnerPage({ onBack }) {
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Are you sure you want to remove the listing "${name}"?`)) return;
     try {
-      const res = await fetch(`http://localhost:8080/api/pgs/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/pgs/${id}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Delete failed');
